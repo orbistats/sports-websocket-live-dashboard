@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sports WebSocket live dashboard</title>
+<style>body{margin:0;background:#0B1F17;color:#eef5ef;font:16px system-ui,sans-serif}main{max-width:680px;margin:auto;padding:24px 16px}
+li{display:grid;grid-template-columns:6rem 1fr auto;gap:12px;padding:12px 0;border-top:1px solid #2b4a3b}ul{list-style:none;padding:0}
+#status,small{color:#f4c542}a{color:#9fc3ae}</style></head><body><main>
+<h1>Live sports dashboard</h1><p id="status" role="status">Connecting</p><ul id="list"></ul>
+<p><a href="https://orbistats.com/api/websocket-api.html">Powered by the Orbistats WebSocket API</a></p></main>
+<script>
+const events=new Map(),status_=document.getElementById('status'),list=document.getElementById('list');
+function render(){list.textContent='';for(const e of events.values()){if(e.live===false)continue;
+const li=document.createElement('li'),s=e.score||{};
+for(const [tag,text] of [['small',e.sport],['span',`${e.homeParticipantName??e.orbistatsId} vs ${e.awayParticipantName??'?'}`],['strong',`${s.totalHomeScore??'?'} - ${s.totalAwayScore??'?'}`]]){
+const n=document.createElement(tag);n.textContent=text??'';li.append(n)}list.append(li)}}
+function open(){const ws=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.host}/live`);
+ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.status)status_.textContent=d.status;for(const e of d.events||[])events.set(e.orbistatsId,e);render()};
+ws.onclose=()=>{status_.textContent='Local server disconnected. Retrying.';setTimeout(open,2000)}}
+open();
+</script></body></html>
